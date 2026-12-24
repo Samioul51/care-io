@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Care.IO service placeholder">
+  <rect width="1200" height="630" fill="#eff6ff"/>
+  <rect x="430" y="210" width="340" height="210" rx="28" fill="#2563eb" opacity="0.12"/>
+  <path d="M600 255c-34-38-98-12-98 38 0 45 58 83 98 112 40-29 98-67 98-112 0-50-64-76-98-38z" fill="#2563eb"/>
+  <text x="600" y="500" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="#1e3a8a">Care.IO Service</text>
+</svg>

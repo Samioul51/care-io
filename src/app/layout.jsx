@@ -6,14 +6,26 @@ import ScrollProviderWrapper from "@/Components/ScrollProviderWrapper/ScrollProv
 import { Toaster } from "react-hot-toast";
 import NextAuthProvider from "@/provider/NextAuthProvider";
 
-
 const inter = Inter({
   variable: "--inter",
   weight: ["100", "200", "400", "500", "600", "800"]
 });
 
+function getSiteUrl() {
+  const rawUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
+  try {
+    return new URL(rawUrl).origin;
+  } catch {
+    return "http://localhost:3000";
+  }
+}
+
+const siteUrl = getSiteUrl();
+const canonicalUrl = `${siteUrl}/`;
+
 export const metadata = {
-  metadataBase: new URL("https://care-io51.vercel.app/"),
+  metadataBase: new URL(siteUrl),
 
   title: {
     default: "Care.IO | Trusted Babysitting & Elderly Care Services",
@@ -32,7 +44,7 @@ export const metadata = {
     "home care",
     "caregiver platform",
     "hire caretaker",
-    "Care.xyz",
+    "Care.IO",
   ],
 
   authors: [{ name: "Care.IO Team" }],
@@ -42,7 +54,7 @@ export const metadata = {
   openGraph: {
     type: "website",
     siteName: "Care.IO",
-    url: "https://care-io51.vercel.app/",
+    url: canonicalUrl,
     title: "Care.IO | Trusted Babysitting & Elderly Care Services",
     description:
       "Hire trusted caregivers for babysitting, elderly care, and special needs at home. Simple booking. Verified professionals.",
@@ -60,14 +72,13 @@ export const metadata = {
     card: "summary_large_image",
     title: "Care.IO | Trusted Babysitting & Elderly Care Services",
     description:
-      "Find reliable babysitters and elderly caregivers with Care.xyz. Secure booking and verified professionals.",
+      "Find reliable babysitters and elderly caregivers with Care.IO. Secure booking and verified professionals.",
     images: ["https://i.ibb.co.com/8nvJ7gbn/home.png"],
     creator: "@careio",
   },
 
   icons: {
     icon: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
   },
 
   robots: {
@@ -83,7 +94,7 @@ export const metadata = {
   },
 
   alternates: {
-    canonical: "https://care-io51.vercel.app/",
+    canonical: canonicalUrl,
   },
 };
 

@@ -1,4 +1,11 @@
+import { escapeHtml } from "./escapeHtml";
+
 export const orderInvoiceTemplate = ({ order }) => {
+  const orderId = escapeHtml(order._id);
+  const serviceName = escapeHtml(order.service_name);
+  const duration = escapeHtml(order.duration);
+  const price = escapeHtml(order.price);
+
   return `
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f4; padding:20px; font-family:Arial;">
     <tr>
@@ -7,9 +14,9 @@ export const orderInvoiceTemplate = ({ order }) => {
           
           <tr>
             <td align="center" style="padding-bottom:20px;">
-              <img src="https://i.ibb.co.com/pjjPrX35/logo.png" width="120" />
+              <img src="https://i.ibb.co.com/pjjPrX35/logo.png" width="120" alt="Care.IO" />
               <h2 style="margin:10px 0;">🧾 Order Invoice</h2>
-              <p style="color:#555;">Order ID: <strong>${order._id}</strong></p>
+              <p style="color:#555;">Order ID: <strong>${orderId}</strong></p>
             </td>
           </tr>
 
@@ -25,9 +32,9 @@ export const orderInvoiceTemplate = ({ order }) => {
                 </thead>
                 <tbody>
                     <tr>
-                      <td>${order.service_name}</td>
-                      <td align="center">${order.duration}</td>
-                      <td align="right">৳${order.price}</td>
+                      <td>${serviceName}</td>
+                      <td align="center">${duration}</td>
+                      <td align="right">৳${price}</td>
                     </tr>
                 </tbody>
               </table>

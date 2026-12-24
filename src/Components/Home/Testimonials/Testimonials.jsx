@@ -30,6 +30,7 @@ const Testimonials = () => {
         <div className='w-full max-w-[1440px] mb-[100px] mx-auto'>
             <div className='text-black text-3xl lg:text-[40px] font-bold text-center mb-10'>
                 <TextType
+                    as="h2"
                     text={"Testimonials"}
                     typingSpeed={100}
                     pauseDuration={1500}
@@ -41,8 +42,8 @@ const Testimonials = () => {
             </div>
             <StyledWrapper
                 style={{
-                    '--width': '400px',
-                    '--height': '200px',
+                    '--width': 'min(400px, 90vw)',
+                    '--height': '210px',
                     '--quantity': reviews.length
                 }}
             >

@@ -6,6 +6,8 @@ import Services from "@/Components/Home/Services/Services";
 import Testimonials from "@/Components/Home/Testimonials/Testimonials";
 import Newsletter from "@/Components/Home/Newsletter/Newsletter";
 
+export const dynamic = "force-dynamic";
+
 const Home = () => {
   return (
     <div>

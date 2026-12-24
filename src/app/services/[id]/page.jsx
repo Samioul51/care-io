@@ -1,5 +1,7 @@
 import { getSingleService } from "@/actions/server/service";
 import BookButton from "@/Components/Buttons/BookButton";
+import ServiceImage from "@/Components/ServiceImage/ServiceImage";
+import { notFound } from "next/navigation";
 import React from "react";
 
 export async function generateMetadata({ params }) {
@@ -8,7 +10,7 @@ export async function generateMetadata({ params }) {
 
   if (!service) {
     return {
-      title: "Service Not Found | Care.IO",
+      title: "Service Not Found",
       description: "The requested care service could not be found.",
     };
   }
@@ -49,14 +51,21 @@ const Service = async ({ params }) => {
   const { id } = await params;
   const service = await getSingleService(id);
 
-  const { _id, service_name, category, description, pricePerHour, image, location } = service;
+  if (!service) {
+    notFound();
+  }
+
+  const { _id, service_name, category, description, pricePerHour, image } = service;
 
   return (
     <div className="w-full max-w-5xl mx-auto mb-[100px] p-6 bg-white rounded-2xl shadow-md border border-gray-100">
       <div className="w-full h-80 overflow-hidden rounded-xl mb-6">
-        <img
-          src={image || "/placeholder.png"}
-          alt={service_name || "Service Image"}
+        <ServiceImage
+          src={image}
+          alt={service_name || "Care service"}
+          width={1200}
+          height={700}
+          priority
           className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
         />
       </div>

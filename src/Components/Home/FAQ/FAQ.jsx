@@ -30,6 +30,7 @@ const FAQ = () => {
         <div className='w-full max-w-[1440px] mb-[100px] mx-auto py-[50px]'>
             <div className='text-black text-3xl lg:text-[40px] font-bold text-center mb-10'>
                 <TextType
+                    as="h2"
                     text={"FAQs"}
                     typingSpeed={100}
                     pauseDuration={1500}

@@ -26,17 +26,34 @@ const SplitText = ({
   const [fontsLoaded, setFontsLoaded] = useState(false);
 
   useEffect(() => {
+    if (typeof document === "undefined") return;
+
+    let cancelled = false;
+    let frameId = null;
+    const markLoaded = () => {
+      if (!cancelled) setFontsLoaded(true);
+    };
+
     if (document.fonts.status === 'loaded') {
-      setFontsLoaded(true);
+      frameId = requestAnimationFrame(markLoaded);
     } else {
-      document.fonts.ready.then(() => {
-        setFontsLoaded(true);
-      });
+      document.fonts.ready.then(markLoaded);
     }
+
+    return () => {
+      cancelled = true;
+      if (frameId !== null) cancelAnimationFrame(frameId);
+    };
   }, []);
 
   useGSAP(() => {
     if (!ref.current || !text || !fontsLoaded) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
     const el = ref.current;
 
     if (el._rbsplitInstance) {

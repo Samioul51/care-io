@@ -1,5 +1,6 @@
 import Link from "next/link";
 import React from "react";
+import ServiceImage from "@/Components/ServiceImage/ServiceImage";
 
 const ServiceCard = ({ service }) => {
   const {
@@ -14,9 +15,11 @@ const ServiceCard = ({ service }) => {
     <div className="w-full max-w-full mx-auto bg-white rounded-2xl shadow-md overflow-hidden border border-gray-100">
       {/* Image */}
       <div className="w-full h-48 overflow-hidden">
-        <img
+        <ServiceImage
           src={image}
-          alt={service_name}
+          alt={service_name || "Care service"}
+          width={800}
+          height={500}
           className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
         />
       </div>

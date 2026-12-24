@@ -1,7 +1,10 @@
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import { collections, dbConnect } from "./dbConnect";
-import { loginUser } from "@/actions/server/auth";
+import { authenticateUser } from "@/lib/auth";
+import { normalizeEmail } from "@/lib/validation";
+import { rateLimit, resetRateLimit } from "@/lib/rateLimit";
+import { getClientIp } from "@/lib/request";
 
 export const authOptions = {
   secret: process.env.NEXTAUTH_SECRET,
@@ -13,17 +16,40 @@ export const authOptions = {
   providers: [
     CredentialsProvider({
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) 
-            return null;
+        const email = credentials?.email
+          ? normalizeEmail(credentials.email)
+          : "";
+        const password = credentials?.password;
 
-        const user = await loginUser({
-          email: credentials.email,
-          password: credentials.password,
+        if (!email || typeof password !== "string" || password.length === 0) {
+          return null;
+        }
+
+        const ip = await getClientIp();
+        const ipLimit = rateLimit(`login-ip:${ip}`, {
+          limit: 30,
+          windowMs: 10 * 60 * 1000,
+        });
+        if (!ipLimit.success) {
+          return null;
+        }
+
+        const emailLimitKey = `login:${email}`;
+        const emailLimit = rateLimit(emailLimitKey, {
+          limit: 10,
+          windowMs: 10 * 60 * 1000,
         });
 
-        if (!user) 
-            return null;
+        if (!emailLimit.success) {
+          return null;
+        }
 
+        const user = await authenticateUser({ email, password });
+        if (!user) {
+          return null;
+        }
+
+        resetRateLimit(emailLimitKey);
         return user;
       },
     }),
@@ -35,27 +61,63 @@ export const authOptions = {
   ],
 
   callbacks: {
-    async signIn({ user, account }) {
-      if (account?.provider === "google") {
-        const collection=await dbConnect(collections.USERS);
-        const existingUser = await collection.findOne({
-          email: user.email,
-        });
+    async signIn({ user, account, profile }) {
+      if (account?.provider !== "google") {
+        return true;
+      }
 
-        if (!existingUser) {
-          const newUser = {
-            provider: "google",
-            email: user.email,
-            name: user.name,
-            image: user.image,
-            role: "user",
-            createdAt: new Date(),
-          };
+      if (!user?.email) {
+        return false;
+      }
 
-          const collection2=await dbConnect(collections.USERS);
-          const res = await collection2.insertOne(newUser);
-          return res.acknowledged;
+      // Reject unverified Google emails outright; only verified addresses may
+      // create accounts or be linked to existing credential accounts.
+      if (profile && profile.email_verified === false) {
+        return false;
+      }
+
+      const email = normalizeEmail(user.email);
+      const collection = await dbConnect(collections.USERS);
+      const existingUser = await collection.findOne(
+        { email },
+        { collation: { locale: "en", strength: 2 } }
+      );
+
+      if (!existingUser) {
+        if (profile?.email_verified !== true) {
+          return false;
         }
+
+        const newUser = {
+          provider: "google",
+          email,
+          name: user.name || "",
+          image: user.image || null,
+          role: "user",
+          emailVerified: true,
+          createdAt: new Date(),
+        };
+
+        try {
+          const res = await collection.insertOne(newUser);
+          return res.acknowledged;
+        } catch (error) {
+          // Concurrent first logins can race on the unique email index; let the
+          // login continue because the account now exists.
+          if (error?.code === 11000) {
+            return true;
+          }
+          throw error;
+        }
+      }
+
+      // Avoid automatically linking a Google login to an existing credentials
+      // account unless Google has verified the email address.
+      if (
+        existingUser.provider !== "google" &&
+        profile?.email_verified !== true
+      ) {
+        return false;
       }
 
       return true;
@@ -64,17 +126,22 @@ export const authOptions = {
     async jwt({ token, user, account }) {
       if (user) {
         if (account?.provider === "google") {
-          const collection=  await dbConnect(collections.USERS);
-          const dbUser = await collection.findOne({
-            email: user.email,
-          });
+          const email = normalizeEmail(user.email);
+          const collection = await dbConnect(collections.USERS);
+          const dbUser = await collection.findOne(
+            { email },
+            { collation: { locale: "en", strength: 2 } }
+          );
 
+          token.id = dbUser?._id?.toString();
           token.role = dbUser?.role || "user";
-          token.email = dbUser?.email;
-        } 
-        else {
-          token.role = user.role;
-          token.email = user.email;
+          token.email = normalizeEmail(dbUser?.email || email);
+          token.name = dbUser?.name || user.name || token.name;
+        } else {
+          token.id = user.id;
+          token.role = user.role || "user";
+          token.email = normalizeEmail(user.email);
+          token.name = user.name || token.name;
         }
       }
 
@@ -83,7 +150,8 @@ export const authOptions = {
 
     async session({ session, token }) {
       if (session.user) {
-        session.user.role = token.role;
+        session.user.id = token.id || token.sub;
+        session.user.role = token.role || "user";
         session.user.email = token.email;
       }
       return session;

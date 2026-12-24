@@ -1,50 +1,30 @@
 "use server";
 
-import { collections, dbConnect } from "@/lib/dbConnect";
-import bcrypt from "bcryptjs";
+import { registerUser } from "@/lib/auth";
+import { rateLimit } from "@/lib/rateLimit";
+import { getClientIp } from "@/lib/request";
 
-export const postUser = async (payload) => {
-    const { nid, name, email, contact, password } = payload;
+export async function postUser(payload) {
+  const ip = await getClientIp();
+  const limit = rateLimit(`signup:${ip}`, {
+    limit: 5,
+    windowMs: 10 * 60 * 1000,
+  });
 
-    if (!email || !password)
-        return { success: false };
-
-    const usersCollection = await dbConnect(collections.USERS); 
-    const isExist = await usersCollection.findOne({ email });
-
-    if (isExist)
-        return { success: false };
-
-    const newUser = {
-        provider: "credentials",
-        nid,
-        name,
-        email,
-        contact,
-        password: await bcrypt.hash(password, 14),
-        role: "user"
+  if (!limit.success) {
+    return {
+      success: false,
+      error: `Too many signup attempts. Please try again in ${limit.retryAfterSeconds} seconds.`,
     };
+  }
 
-    const res = await usersCollection.insertOne(newUser);
-
-    return { ...res, insertedId: res.insertedId?.toString() };
-};
-
-
-export const loginUser = async (payload) => {
-    const { email, password } = payload;
-
-    if (!email || !password)
-        return null;
-
-    const collection = await dbConnect(collections.USERS);
-    const user = await collection.findOne({ email });
-    if (!user)
-        return null;
-
-    const isMatched = await bcrypt.compare(password, user?.password);
-
-    if (isMatched)
-        return user;
-    return null;
-};
+  try {
+    return await registerUser(payload);
+  } catch (error) {
+    console.error("Signup failed", error);
+    return {
+      success: false,
+      error: "Unable to create account. Please try again.",
+    };
+  }
+}

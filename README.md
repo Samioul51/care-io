@@ -1,155 +1,164 @@
 # Care.IO - Baby Sitting & Elderly Care Service Platform
 
-A comprehensive web application that connects users with trusted caregiving services for babies, elderly, and sick individuals. Built with Next.js 16, MongoDB, and NextAuth.
+A full-stack caregiving booking platform built with Next.js 16 (App Router), MongoDB, NextAuth, and Nodemailer. Users can browse care services, book a service for a duration and location, track bookings, and cancel pending bookings.
 
-## 🌟 Overview
+## Features
 
-Care.IO simplifies the process of booking reliable caregiving services. Users can easily find, book, and manage care services based on their specific needs, location, and schedule.
+- **Authentication**: credentials (email + password) and Google OAuth via NextAuth v4 JWT sessions.
+- **Services**: service listing, featured services, and service detail pages backed by the `services` collection.
+- **Booking**: authenticated users select a duration and a Division -> District -> City -> Area location. Duration, service existence, location validity, and price are all validated/recomputed on the server.
+- **My Bookings**: users see only their own bookings (matched by `userId` or legacy `email`) and can soft-cancel bookings that are still `pending` (`status: "cancelled"` with `cancelledAt`).
+- **Invoice email**: a booking saves first, then attempts to email an HTML invoice through Gmail SMTP. Email failure does not fail the booking; the action returns `emailSent: false` and the UI informs the user.
+- **Newsletter**: subscriptions are validated, rate-limited, and stored in `newsletter_subscribers` (duplicate subscriptions are treated as success).
+- **Error/loading states**: app-level error boundaries, route loading states, and friendly fallbacks when services fail to load.
+- **SEO/accessibility**: database-backed pages render dynamically; animated headings include server-rendered accessible text and respect `prefers-reduced-motion`.
 
-### Mission
-Making caregiving simple, safe, and accessible for everyone.
+Not implemented: admin dashboards, service search, real-time updates, payment processing, booking confirmation/status update emails (only the invoice email is sent), and status transitions other than `pending -> cancelled`.
 
-## ✨ Key Features
-
-### 🎨 User Experience
-- **Responsive Design**: Fully optimized for mobile, tablet, and desktop devices
-- **Intuitive Interface**: Clean and easy-to-navigate design
-- **Real-time Updates**: Dynamic cost calculation and booking status tracking
-
-### 🔐 Authentication & Security
-- Email & Password authentication
-- Google Social Login integration
-- Secure user sessions with NextAuth
-- Password validation
-- Protected routes for authenticated users
-
-### 📅 Booking System
-- **Dynamic Booking**: Select duration and location
-- **Location-based Search**: Division → District → City → Area selection
-- **Address Input**: Custom address for service delivery
-- **Cost Calculator**: Automatic total cost calculation (duration × service charge)
-- **Booking Status Tracking**: Pending → Confirmed → Completed → Cancelled
-
-### 🏥 Services Offered
-1. **Baby Care**: Professional childcare services
-2. **Elderly Service**: Compassionate care for seniors
-3. **Sick People Service**: Medical assistance and support
-
-### 📧 Email Notifications
-- Booking confirmation emails
-- Invoice generation and delivery
-- Status update notifications
-
-## 🛣️ Route Summary
+## Route Summary
 
 | Route | Description | Access |
-|-------|-------------|--------|
-| `/` | Landing page with banner, services overview, FAQs, and newsletter. | Public |
-| `/login` | Authentication page for existing users. | Public |
-| `/signup` | Registration page for new users. | Public |
-| `/services` | Browse all available caregiving categories. | Public |
-| `/services/[id]`| Detailed view and description of a specific service. | Public |
-| `/booking/[id]` | Specialized booking form with location selection. | Authenticated |
-| `/my_bookings` | User dashboard to track personal booking history. | Authenticated |
+|---|---|---|
+| `/` | Landing page: banner, about, services overview, featured services, testimonials, newsletter, FAQ. | Public |
+| `/login` | Credentials/Google login. | Public (authenticated users redirect home) |
+| `/signup` | Account registration. | Public (authenticated users redirect home) |
+| `/services` | All services from the database. | Public |
+| `/services/[id]` | Service details; invalid/missing IDs return 404. | Public |
+| `/booking/[id]` | Booking form for a service; invalid/missing IDs return 404. | Authenticated (page + server action) |
+| `/my_bookings` | Current user's bookings with view/cancel. | Authenticated (page + server actions) |
 
-## 🚀 Getting Started
+API routes:
+
+| Route | Description |
+|---|---|
+| `/api/auth/[...nextauth]` | NextAuth handlers (credentials + Google). |
+| `/api/newsletter` | `POST { email }` - validates and stores a newsletter subscription. |
+| `/api/signup` | `POST` - legacy HTTP signup endpoint sharing the same validation/registration logic as the signup action. |
+
+## Getting Started
 
 ### Prerequisites
-- MongoDB Atlas account or local MongoDB
-- Google OAuth credentials
-- Email service (Gmail recommended)
 
-### Installation
+- Node.js **>= 20.9** and npm
+- MongoDB (Atlas or local) with a database name
+- Google OAuth credentials (for Google login)
+- Gmail account with an App Password (for invoice emails)
 
-1. **Clone the repository**
-```bash
-git clone https://github.com/Samioul51/care-io.git
-cd care-io
-```
+### 1. Install dependencies
 
-2. **Install dependencies**
 ```bash
 npm install
 ```
 
-3. **Configure environment variables**
+### 2. Configure environment variables
 
-Create a `.env.local` file in the root directory:
+Copy `.env.example` to `.env.local` (Next.js also supports `.env`; scripts read `.env.local` first, then `.env`):
+
+```bash
+cp .env.example .env.local
+```
+
+Required variables:
 
 ```env
-# MongoDB Credentials
-MONGODB_URI=mongodb+srv://USER_NAME:PASSWORD@cluster.mongodb.net/DB_NAME?retryWrites=true&w=majority
-
-# Google OAuth
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-
-# NextAuth Configuration
+MONGODB_URI=mongodb+srv://USER:PASSWORD@cluster.example.mongodb.net/?retryWrites=true&w=majority&appName=care-io
+DB_NAME=careio
 NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=your_nextauth_secret_key_here
-
-# Email Service (Nodemailer)
-EMAIL_USER=your_email@gmail.com
-EMAIL_PASS=your_app_specific_password
+NEXTAUTH_SECRET=<output of: openssl rand -base64 32>
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+EMAIL_USER=your-email@gmail.com
+EMAIL_PASS=your-gmail-app-password
+NEXT_PUBLIC_DEMO_EMAIL=demo@example.com
+NEXT_PUBLIC_DEMO_PASSWORD=ChangeMe1
 ```
 
-4. **Set up MongoDB**
-- Create a MongoDB Atlas cluster
-- Create a database (e.g., `careio`)
-- Create collections: `users`, `services`, `orders`
+Notes:
 
-5. **Set up Google OAuth**
-- Go to [Google Cloud Console](https://console.cloud.google.com/)
-- Create a new project
-- Enable Google+ API
-- Create OAuth 2.0 credentials
-- Add authorized redirect URI: `http://localhost:3000/api/auth/callback/google`
+- Generate strong credentials/password hashes if you actually use the demo button; `NEXT_PUBLIC_DEMO_*` values are public because they are bundled into client JavaScript. Never point them at a privileged account in production.
+- `MONGODB_SERVER_SELECTION_TIMEOUT_MS` is optional (default `10000`).
+- `NEXTAUTH_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, and OAuth credentials are server-only. Email is best-effort, but configure it for invoices to be delivered.
 
-6. **Generate NextAuth Secret**
+### 3. Initialize MongoDB indexes
+
 ```bash
-openssl rand -base64 32
+npm run db:init
 ```
 
-7. **Configure Email Service**
-- Enable 2-Step Verification in your Google Account
-- Generate an App Password
-- Use this password in `EMAIL_PASS`
+This creates:
 
-### Running the Application
+- unique index on `users.email`
+- `orders`: `{ userId: 1, createdAt: -1 }` and `{ email: 1, createdAt: -1 }`
+- `services`: `{ pricePerHour: -1 }`
+- unique index on `newsletter_subscribers.email`
 
-**Development Mode**
+If the script reports duplicate values, normalize/deduplicate existing emails first (emails are stored lowercase) and rerun.
+
+### 4. Add services
+
+Collections are created automatically. There is no seed script; insert service documents into the `services` collection manually, for example with `mongosh`:
+
+```js
+db.services.insertMany([
+  {
+    service_name: "Baby Care",
+    category: "Child Care",
+    description: "Professional babysitting support at home.",
+    pricePerHour: 250,
+    image: "https://example.com/baby-care.jpg",
+  },
+]);
+```
+
+Required shape: `service_name`, `category`, `description`, `pricePerHour`, `image`.
+
+### 5. Set up Google OAuth
+
+In Google Cloud Console create an OAuth 2.0 Client ID (Web application) and add the authorized redirect URI:
+
+```text
+http://localhost:3000/api/auth/callback/google
+```
+
+For production add `https://<your-domain>/api/auth/callback/google` and set `NEXTAUTH_URL` / `NEXT_PUBLIC_SITE_URL` accordingly.
+
+### 6. Set up Gmail SMTP
+
+Enable 2-Step Verification on the Google account and create an App Password; use that as `EMAIL_PASS`.
+
+### Run the app
+
 ```bash
-npm run dev
-```
-Visit [http://localhost:3000](http://localhost:3000)
-
-**Production Build**
-```bash
-npm run build
-npm start
+npm run dev        # development server at http://localhost:3000
+npm run lint       # ESLint
+npm test           # Vitest unit tests
+npm run build      # production build (no database needed at build time)
+npm start          # start production server
 ```
 
-## 🛠️ Technology Stack
+Database-backed pages (`/` and `/services`) are rendered dynamically; `build` does not connect to MongoDB. Runtime database/email errors are handled with fallbacks and logged server-side.
 
-### Frontend
-- **Framework**: Next.js 16.1.0 (App Router)
-- **UI Library**: React 19.2.3
-- **Styling**: Tailwind CSS 4.1.18 + DaisyUI 5.5.14
-- **Animations**: GSAP 3.14.2, Motion 12.23.26
-- **Icons**: Lucide React, React Icons
-- **Notifications**: React Hot Toast
+## Security & Architecture Notes
 
-### Backend
-- **Database**: MongoDB 7.0.0
-- **Authentication**: NextAuth 4.24.13
-- **Password Hashing**: bcryptjs 3.0.3
-- **Email**: Nodemailer 7.0.12
+- **Server actions authorize every request** in `src/actions/server/order.js` and `src/actions/server/auth.js`. Identity comes from the NextAuth JWT (`src/lib/session.js`); clients never supply `email`, `name`, or `price`.
+- **Booking snapshots** store `userId`, session email/name, `serviceId`, server-fetched `service_name`, `duration`, server-computed `price`, location fields, `status`, and `createdAt`.
+- **Auth helpers** live in `src/lib/auth.js` (not a `"use server"` module); password hashes are never returned to clients. Credentials/Google accounts without a password hash fail credentials login cleanly.
+- **Rate limiting** (`src/lib/rateLimit.js`) is an in-memory fixed-window limiter intended for local/single-instance use. For serverless/multi-instance production, swap its storage for a shared store such as Upstash Redis while keeping the interface.
+- **Validation** uses Zod schemas in `src/lib/validation.js`; pricing/ownership helpers are in `src/lib/booking.js`; location validation reads `public/data/locations.json` (`src/lib/locations.js`).
+- **Serialization**: server actions return plain objects with `_id`, `serviceId`, and dates normalized to strings (`src/lib/serializers.js`).
+- **Order statuses**: current implementation uses `pending` and `cancelled`. There is no admin workflow for `confirmed`/`completed` yet.
 
-### Development Tools
-- **Linting**: ESLint
-- **Build Tool**: Next.js built-in
-- **Package Manager**: npm
+## Tech Stack
 
-## 👥 Author
+- **Framework**: Next.js 16.1 (App Router), React 19.2
+- **Styling/UI**: Tailwind CSS v4 + DaisyUI 5, Radix Accordion, Lucide/React Icons
+- **Animation**: GSAP, Motion, OGL particles (with reduced-motion/WebGL fallbacks)
+- **Database**: MongoDB driver 7
+- **Auth**: NextAuth 4 (JWT) + bcryptjs
+- **Email**: Nodemailer
+- **Validation/Tests**: Zod, Vitest, ESLint 9
+
+## Author
 
 - **A. K. M Samioul Islam** - [Samioul51](https://github.com/Samioul51)

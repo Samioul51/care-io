@@ -1,7 +1,18 @@
-'use client';;
+'use client';
 import * as React from 'react';
 import { motion, isMotionComponent } from 'motion/react';
 import { cn } from '@/lib/utils';
+
+// motion.create() returns a new component type. Cache it per child type so the
+// component identity stays stable across renders and is only created once.
+const motionComponentCache = new Map();
+
+function getMotionComponent(type) {
+  if (!motionComponentCache.has(type)) {
+    motionComponentCache.set(type, motion.create(type));
+  }
+  return motionComponentCache.get(type);
+}
 
 function mergeRefs(...refs) {
   return (node) => {
@@ -10,7 +21,7 @@ function mergeRefs(...refs) {
       if (typeof ref === 'function') {
         ref(node);
       } else {
-        (ref).current = node;
+        ref.current = node;
       }
     });
   };
@@ -33,30 +44,33 @@ function mergeProps(childProps, slotProps) {
   return merged;
 }
 
-function Slot(
-  {
-    children,
-    ref,
-    ...props
+function Slot({ children, ref, ...props }) {
+  if (!React.isValidElement(children)) {
+    return null;
   }
-) {
+
+  const childType = children.type;
+  if (!childType) {
+    return null;
+  }
+
   const isAlreadyMotion =
-    typeof children.type === 'object' &&
-    children.type !== null &&
-    isMotionComponent(children.type);
+    typeof childType === 'object' &&
+    childType !== null &&
+    isMotionComponent(childType);
 
-  const Base = React.useMemo(() =>
-    isAlreadyMotion
-      ? (children.type)
-      : motion.create(children.type), [isAlreadyMotion, children.type]);
-
-  if (!React.isValidElement(children)) return null;
+  const Base = isAlreadyMotion ? childType : getMotionComponent(childType);
+  if (!Base) {
+    return null;
+  }
 
   const { ref: childRef, ...childProps } = children.props;
-
   const mergedProps = mergeProps(childProps, props);
 
-  return (<Base {...mergedProps} ref={mergeRefs(childRef, ref)} />);
+  return React.createElement(Base, {
+    ...mergedProps,
+    ref: mergeRefs(childRef, ref),
+  });
 }
 
 export { Slot };

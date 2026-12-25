@@ -8,7 +8,8 @@ import NextAuthProvider from "@/provider/NextAuthProvider";
 
 const inter = Inter({
   variable: "--inter",
-  weight: ["100", "200", "400", "500", "600", "800"]
+  weight: ["100", "200", "400", "500", "600", "800"],
+  subsets: ["latin"],
 });
 
 function getSiteUrl() {

@@ -61,8 +61,20 @@ try {
     { name: "orders_userId_createdAt" }
   );
   await db.collection("orders").createIndex(
+    { providerId: 1, scheduledAt: 1 },
+    { name: "orders_provider_scheduledAt" }
+  );
+  await db.collection("orders").createIndex(
     { email: 1, createdAt: -1 },
     { name: "orders_email_createdAt" }
+  );
+  await db.collection("orders").createIndex(
+    { stripeCheckoutSessionId: 1 },
+    {
+      unique: true,
+      sparse: true,
+      name: "unique_orders_stripe_checkout_session",
+    }
   );
   await db.collection("services").createIndex(
     { pricePerHour: -1 },
@@ -71,6 +83,42 @@ try {
   await db.collection("newsletter_subscribers").createIndex(
     { email: 1 },
     { unique: true, name: "unique_newsletter_email" }
+  );
+  await db.collection("provider_profiles").createIndex(
+    { userId: 1 },
+    { unique: true, name: "unique_provider_user" }
+  );
+  await db.collection("provider_profiles").createIndex(
+    { verificationStatus: 1, operationalStatus: 1, serviceIds: 1 },
+    { name: "providers_verification_services" }
+  );
+  await db.collection("reviews").createIndex(
+    { bookingId: 1 },
+    { unique: true, name: "unique_review_booking" }
+  );
+  await db.collection("reviews").createIndex(
+    { serviceId: 1, createdAt: -1 },
+    { name: "reviews_service_createdAt" }
+  );
+  await db.collection("audit_log").createIndex(
+    { entityType: 1, entityId: 1, createdAt: -1 },
+    { name: "audit_entity_createdAt" }
+  );
+  await db.collection("notifications").createIndex(
+    { userId: 1, createdAt: -1 },
+    { name: "notifications_user_createdAt" }
+  );
+  await db.collection("notifications").createIndex(
+    { stripeEventId: 1 },
+    { unique: true, sparse: true, name: "unique_notification_stripe_event" }
+  );
+  await db.collection("support_cases").createIndex(
+    { status: 1, createdAt: 1 },
+    { name: "support_cases_status_createdAt" }
+  );
+  await db.collection("support_cases").createIndex(
+    { bookingId: 1, createdAt: -1 },
+    { name: "support_cases_booking_createdAt" }
   );
 
   console.log(`Indexes created successfully in database "${dbName}".`);

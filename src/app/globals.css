@@ -46,25 +46,25 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --radius: 1rem;
+  --background: #fbfaf7;
+  --foreground: #1f2937;
+  --card: #ffffff;
+  --card-foreground: #1f2937;
+  --popover: #ffffff;
+  --popover-foreground: #1f2937;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #f7f2e8;
+  --secondary-foreground: #31445c;
+  --muted: #f1f4f6;
+  --muted-foreground: #64748b;
+  --accent: #e8f0e7;
+  --accent-foreground: #315547;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: #e5e9ee;
+  --input: #d7dfe8;
+  --ring: #2563eb;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -120,5 +120,19 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "ss01" on;
   }
+  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+}
+
+@layer components {
+  .care-container { @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10; }
+  .care-card { @apply rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_40px_-28px_rgba(24,45,70,.3)]; }
+  .care-kicker { @apply text-xs font-bold uppercase tracking-[.16em] text-blue-700; }
+  .care-title { @apply text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl; }
+  .care-copy { @apply leading-7 text-slate-600; }
+  .care-primary { @apply inline-flex min-h-11 items-center justify-center rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-60; }
+  .care-secondary { @apply inline-flex min-h-11 items-center justify-center rounded-full border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700; }
+  .care-field { @apply min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:bg-slate-100; }
+  .care-section { @apply py-16 sm:py-20 lg:py-24; }
 }

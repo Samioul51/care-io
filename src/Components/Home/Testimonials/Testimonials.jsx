@@ -1,126 +1,26 @@
-"use client"
+import Link from "next/link";
+import { Star } from "lucide-react";
+import { getRecentReviews } from "@/actions/server/marketplace";
 
-import TextType from '@/Components/TextType';
-import React from 'react';
-import Review from '../Review/Review';
-import styled from "styled-components";
+export default async function Testimonials() {
+  let reviews = [];
+  try { reviews = await getRecentReviews(3); } catch (error) { console.error("Could not load reviews", error); }
 
-
-const reviews = [
-    {
-        id: "1",
-        name: "Farida Rahman",
-        rev: "CARE.IO made finding a trustworthy babysitter so easy. The caregiver was professional and my kids loved her!"
-    },
-    {
-        id: "2",
-        name: "Kamal Hossain",
-        rev: "Excellent service for my elderly parents. The caregiver is punctual, caring, and very professional."
-    },
-    {
-        id: "3",
-        name: "Nusrat Jahan",
-        rev: "Booking was seamless and the care quality exceeded my expectations. Highly recommended!"
-    }
-];
-
-
-const Testimonials = () => {
-    return (
-        <div className='w-full max-w-[1440px] mb-[100px] mx-auto'>
-            <div className='text-black text-3xl lg:text-[40px] font-bold text-center mb-10'>
-                <TextType
-                    as="h2"
-                    text={"Testimonials"}
-                    typingSpeed={100}
-                    pauseDuration={1500}
-                    showCursor={false}
-                    startOnVisible={true}
-                    deletingSpeed={0}
-                    loop={false}
-                />
-            </div>
-            <StyledWrapper
-                style={{
-                    '--width': 'min(400px, 90vw)',
-                    '--height': '210px',
-                    '--quantity': reviews.length
-                }}
-            >
-                <div className="slider">
-                    <div className="list">
-                        {reviews.map((review, index) => (
-                            <div
-                                key={review.id}
-                                className="item"
-                                style={{ '--position': index + 1 }}
-                            >
-                                <Review review={review} />
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </StyledWrapper>
-        
-        </div >
-    );
-};
-
-const StyledWrapper = styled.div`
-  .slider {
-    width: 100%;
-    height: var(--height);
-    overflow: hidden;
-    mask-image: linear-gradient(to right, transparent, #000 10% 90%, transparent);
-  }
-
-  .slider .list {
-    display: flex;
-    width: 100%;
-    min-width: calc(var(--width) * var(--quantity));
-    position: relative;
-  }
-
-  .slider .list .item {
-    width: var(--width);
-    height: var(--height);
-    position: absolute;
-    left: 100%;
-    animation: autoRun 20s linear infinite;
-    transition: filter 0.5s;
-    animation-delay: calc((20s / var(--quantity)) * (var(--position) - 1) - 10s) !important;
-  }
-
-  @keyframes autoRun {
-    from {
-      left: 100%;
-    }
-    to {
-      left: calc(var(--width) * -1);
-    }
-  }
-
-  .slider:hover .item {
-    animation-play-state: paused !important;
-    filter: grayscale(1);
-  }
-
-  .slider .item:hover {
-    filter: grayscale(0);
-  }
-
-  .slider[reverse="true"] .item {
-    animation: reversePlay 10s linear infinite;
-  }
-
-  @keyframes reversePlay {
-    from {
-      left: calc(var(--width) * -1);
-    }
-    to {
-      left: 100%;
-    }
-  }
-`;
-
-export default Testimonials;
+  return (
+    <section className="care-section bg-[#f7f2e8]">
+      <div className="care-container">
+        <div className="mb-9 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div><p className="care-kicker">Family feedback</p><h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#142b3d] sm:text-4xl">Care is personal. So is every review.</h2></div>
+          <p className="max-w-sm text-sm leading-6 text-slate-600">Reviews can be left by customers after their booking is completed.</p>
+        </div>
+        {reviews.length ? (
+          <div className="grid gap-4 md:grid-cols-3">
+            {reviews.map((review) => <article key={review._id} className="rounded-3xl border border-white bg-white p-6"><p className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-800"><Star size={16} fill="currentColor" className="text-amber-500" aria-hidden="true" /> {review.rating}/5</p><blockquote className="mt-4 text-base leading-7 text-slate-700">“{review.comment}”</blockquote><p className="mt-5 text-sm font-semibold text-slate-900">{review.userName}</p><p className="mt-1 text-xs text-slate-500">Care.IO customer</p></article>)}
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-white bg-white p-8 sm:p-10"><p className="max-w-xl text-lg font-medium leading-8 text-slate-700">Your experience can help another family choose the right care. Customer reviews will appear here after the first completed bookings.</p><Link href="/services" className="care-primary mt-6">Explore care services</Link></div>
+        )}
+      </div>
+    </section>
+  );
+}

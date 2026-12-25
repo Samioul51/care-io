@@ -5,6 +5,12 @@ export const collections = {
   SERVICES: "services",
   ORDERS: "orders",
   NEWSLETTER_SUBSCRIBERS: "newsletter_subscribers",
+  STRIPE_EVENTS: "stripe_events",
+  PROVIDER_PROFILES: "provider_profiles",
+  REVIEWS: "reviews",
+  AUDIT_LOG: "audit_log",
+  NOTIFICATIONS: "notifications",
+  SUPPORT_CASES: "support_cases",
 };
 
 function getMongoConfig() {

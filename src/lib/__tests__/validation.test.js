@@ -23,6 +23,7 @@ const validBooking = {
   district: "Dhaka",
   city: "Dhaka",
   area: "Uttara",
+  scheduledAt: "2030-06-15T09:00:00.000Z",
 };
 
 describe("normalizeEmail", () => {

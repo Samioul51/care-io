@@ -5,6 +5,7 @@ import Featured from "@/Components/Home/Featured/Featured";
 import Services from "@/Components/Home/Services/Services";
 import Testimonials from "@/Components/Home/Testimonials/Testimonials";
 import Newsletter from "@/Components/Home/Newsletter/Newsletter";
+import HowItWorks from "@/Components/Home/HowItWorks/HowItWorks";
 
 export const dynamic = "force-dynamic";
 
@@ -12,9 +13,10 @@ const Home = () => {
   return (
     <div>
       <Banner></Banner>
-      <About></About>
       <Services></Services>
       <Featured></Featured>
+      <HowItWorks></HowItWorks>
+      <About></About>
       <Testimonials></Testimonials>
       <Newsletter></Newsletter>
       <FAQ></FAQ>

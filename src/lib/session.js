@@ -1,5 +1,7 @@
 import { cookies } from "next/headers";
 import { getToken } from "next-auth/jwt";
+import { ObjectId } from "mongodb";
+import { collections, dbConnect } from "@/lib/dbConnect";
 import { normalizeEmail } from "@/lib/validation";
 
 export class UnauthorizedError extends Error {
@@ -7,6 +9,14 @@ export class UnauthorizedError extends Error {
     super(message);
     this.name = "UnauthorizedError";
     this.code = "UNAUTHORIZED";
+  }
+}
+
+export class ForbiddenError extends Error {
+  constructor(message = "You do not have access to this area") {
+    super(message);
+    this.name = "ForbiddenError";
+    this.code = "FORBIDDEN";
   }
 }
 
@@ -69,4 +79,22 @@ export async function requireUser() {
     throw new UnauthorizedError();
   }
   return user;
+}
+
+export async function requireRole(...allowedRoles) {
+  const user = await requireUser();
+  const users = await dbConnect(collections.USERS);
+  const account = ObjectId.isValid(user.id)
+    ? await users.findOne({ _id: new ObjectId(user.id) })
+    : await users.findOne({ email: user.email });
+
+  if (!account || !allowedRoles.includes(account.role)) {
+    throw new ForbiddenError();
+  }
+
+  return {
+    ...user,
+    id: account._id.toString(),
+    role: account.role,
+  };
 }

@@ -1,164 +1,158 @@
-# Care.IO - Baby Sitting & Elderly Care Service Platform
+# Care.IO
 
-A full-stack caregiving booking platform built with Next.js 16 (App Router), MongoDB, NextAuth, and Nodemailer. Users can browse care services, book a service for a duration and location, track bookings, and cancel pending bookings.
+Care.IO is a regional care marketplace built with Next.js App Router, React, MongoDB, and NextAuth. Customers can discover services, schedule care, pay through Stripe Checkout in test mode, manage their details, and follow booking updates. Caregivers apply for verification and manage availability. Operations staff review applications, assign providers, manage the service catalog, and handle booking issues.
 
-## Features
+## Current features
 
-- **Authentication**: credentials (email + password) and Google OAuth via NextAuth v4 JWT sessions.
-- **Services**: service listing, featured services, and service detail pages backed by the `services` collection.
-- **Booking**: authenticated users select a duration and a Division -> District -> City -> Area location. Duration, service existence, location validity, and price are all validated/recomputed on the server.
-- **My Bookings**: users see only their own bookings (matched by `userId` or legacy `email`) and can soft-cancel bookings that are still `pending` (`status: "cancelled"` with `cancelledAt`).
-- **Invoice email**: a booking saves first, then attempts to email an HTML invoice through Gmail SMTP. Email failure does not fail the booking; the action returns `emailSent: false` and the UI informs the user.
-- **Newsletter**: subscriptions are validated, rate-limited, and stored in `newsletter_subscribers` (duplicate subscriptions are treated as success).
-- **Error/loading states**: app-level error boundaries, route loading states, and friendly fallbacks when services fail to load.
-- **SEO/accessibility**: database-backed pages render dynamically; animated headings include server-rendered accessible text and respect `prefers-reduced-motion`.
+- **Accounts and roles:** credentials and Google sign-in; customer profile and saved covered locations; DB-backed `user`, `provider`, and `admin` authorization. Grant admin access only with the trusted setup script or a manual database operation.
+- **Service discovery:** MongoDB-backed catalog, categories, service search, price filters, pagination, service details, verified caregiver summaries, and customer reviews.
+- **Provider onboarding:** caregiver profiles, service and location coverage, weekly availability, blackout dates, private verification document uploads, and admin review.
+- **Booking operations:** server-calculated prices, date and start-time selection in Bangladesh time, server-checked caregiver availability, provider assignment, conflict checks, lifecycle history, and provider status actions.
+- **Payments:** Stripe-hosted Checkout in test mode; BDT-to-paisa conversion on the server; signed webhook verification; separate booking/payment states; idempotent webhook receipts; and receipt email after confirmed payment.
+- **Customer support:** customers can report a paid booking issue. Operations can resume, complete, or close the booking with a resolution note. Closing a booking does not automatically issue a refund.
+- **In-app updates:** booking and payment notifications are stored in MongoDB and shown in the customer booking area.
+- **UI and accessibility:** responsive blue and white Care.IO branding with warm care-oriented accents, shared page patterns, loading and error states, reduced-motion support, and keyboard-friendly controls.
 
-Not implemented: admin dashboards, service search, real-time updates, payment processing, booking confirmation/status update emails (only the invoice email is sent), and status transitions other than `pending -> cancelled`.
+## Routes
 
-## Route Summary
-
-| Route | Description | Access |
-|---|---|---|
-| `/` | Landing page: banner, about, services overview, featured services, testimonials, newsletter, FAQ. | Public |
-| `/login` | Credentials/Google login. | Public (authenticated users redirect home) |
-| `/signup` | Account registration. | Public (authenticated users redirect home) |
-| `/services` | All services from the database. | Public |
-| `/services/[id]` | Service details; invalid/missing IDs return 404. | Public |
-| `/booking/[id]` | Booking form for a service; invalid/missing IDs return 404. | Authenticated (page + server action) |
-| `/my_bookings` | Current user's bookings with view/cancel. | Authenticated (page + server actions) |
+| Route | Access | Purpose |
+| --- | --- | --- |
+| `/` | Public | Care.IO landing page and service discovery entry point |
+| `/services` | Public | Search, filter, and browse the active service catalog |
+| `/services/[id]` | Public | Service details, pricing, reviews, and verified provider summaries |
+| `/booking/[id]` | Signed in | Select a care date, start time, duration, and covered location |
+| `/booking/payment/success` | Signed in for payment details | Show webhook-confirmed payment status |
+| `/booking/payment/cancel` | Public | Explain that a canceled Checkout did not confirm payment |
+| `/my_bookings` | Signed in | Booking history, statuses, reviews, support reports, and updates |
+| `/account` | Signed in | Update contact details and saved care locations |
+| `/provider/apply` | Signed in | Apply to become a caregiver and upload private verification documents |
+| `/provider` | Verified provider | Manage availability, blackout dates, and assigned bookings |
+| `/admin` | Admin | Review providers, assign paid bookings, and handle support cases |
+| `/admin/services` | Admin | Create, edit, and archive services |
 
 API routes:
 
-| Route | Description |
-|---|---|
-| `/api/auth/[...nextauth]` | NextAuth handlers (credentials + Google). |
-| `/api/newsletter` | `POST { email }` - validates and stores a newsletter subscription. |
-| `/api/signup` | `POST` - legacy HTTP signup endpoint sharing the same validation/registration logic as the signup action. |
+- `/api/auth/[...nextauth]` — credentials and Google authentication.
+- `/api/signup` — validated signup endpoint.
+- `/api/newsletter` — validated and rate-limited newsletter subscription.
+- `/api/stripe/webhook` — raw-body signature verification and payment event processing.
 
-## Getting Started
+## Setup
 
-### Prerequisites
+### Requirements
 
-- Node.js **>= 20.9** and npm
-- MongoDB (Atlas or local) with a database name
-- Google OAuth credentials (for Google login)
-- Gmail account with an App Password (for invoice emails)
+- Node.js 20.9 or later and npm
+- MongoDB Atlas or a MongoDB deployment
+- Google OAuth credentials if Google sign-in is enabled
+- Stripe test-mode credentials for sandbox payments
+- A private S3-compatible bucket for caregiver verification documents
+- Gmail SMTP app password if booking receipt emails should be delivered
 
-### 1. Install dependencies
+### Install and configure
 
 ```bash
 npm install
-```
-
-### 2. Configure environment variables
-
-Copy `.env.example` to `.env.local` (Next.js also supports `.env`; scripts read `.env.local` first, then `.env`):
-
-```bash
 cp .env.example .env.local
 ```
 
-Required variables:
+Set `MONGODB_URI`, `DB_NAME`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, and `NEXT_PUBLIC_SITE_URL`. Configure OAuth, email, Stripe, and object storage values for the features you plan to use. Keep secret values in server-only environment variables; do not add them to `NEXT_PUBLIC_*` variables.
 
-```env
-MONGODB_URI=mongodb+srv://USER:PASSWORD@cluster.example.mongodb.net/?retryWrites=true&w=majority&appName=care-io
-DB_NAME=careio
-NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=<output of: openssl rand -base64 32>
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-GOOGLE_CLIENT_ID=...
-GOOGLE_CLIENT_SECRET=...
-EMAIL_USER=your-email@gmail.com
-EMAIL_PASS=your-gmail-app-password
-NEXT_PUBLIC_DEMO_EMAIL=demo@example.com
-NEXT_PUBLIC_DEMO_PASSWORD=ChangeMe1
-```
-
-Notes:
-
-- Generate strong credentials/password hashes if you actually use the demo button; `NEXT_PUBLIC_DEMO_*` values are public because they are bundled into client JavaScript. Never point them at a privileged account in production.
-- `MONGODB_SERVER_SELECTION_TIMEOUT_MS` is optional (default `10000`).
-- `NEXTAUTH_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, and OAuth credentials are server-only. Email is best-effort, but configure it for invoices to be delivered.
-
-### 3. Initialize MongoDB indexes
+### MongoDB indexes
 
 ```bash
 npm run db:init
 ```
 
-This creates:
+The initializer creates indexes for user email, service prices, orders by customer/provider and schedule, Stripe Checkout sessions, provider profiles, reviews, audit records, in-app notifications, and support cases. If the unique email indexes fail, normalize and deduplicate existing records before retrying.
 
-- unique index on `users.email`
-- `orders`: `{ userId: 1, createdAt: -1 }` and `{ email: 1, createdAt: -1 }`
-- `services`: `{ pricePerHour: -1 }`
-- unique index on `newsletter_subscribers.email`
+### Private document bucket
 
-If the script reports duplicate values, normalize/deduplicate existing emails first (emails are stored lowercase) and rerun.
+The bucket must remain private with public access blocked. Care.IO signs short-lived PUT and GET URLs. Configure bucket CORS to allow the app origins, `PUT` requests, and the `Content-Type` and `x-amz-server-side-encryption` headers. Example for local development (add the exact production origin before deployment):
 
-### 4. Add services
-
-Collections are created automatically. There is no seed script; insert service documents into the `services` collection manually, for example with `mongosh`:
-
-```js
-db.services.insertMany([
+```json
+[
   {
-    service_name: "Baby Care",
-    category: "Child Care",
-    description: "Professional babysitting support at home.",
-    pricePerHour: 250,
-    image: "https://example.com/baby-care.jpg",
-  },
-]);
+    "AllowedOrigins": ["http://localhost:3000"],
+    "AllowedMethods": ["PUT", "GET", "HEAD"],
+    "AllowedHeaders": ["content-type", "x-amz-server-side-encryption"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 300
+  }
+]
 ```
 
-Required shape: `service_name`, `category`, `description`, `pricePerHour`, `image`.
+Provider document uploads are limited to PDF, JPEG, or PNG files up to 10 MB. The server checks the object type and size after upload. Only the document owner and an admin can request short-lived document URLs.
 
-### 5. Set up Google OAuth
+### Stripe test mode
 
-In Google Cloud Console create an OAuth 2.0 Client ID (Web application) and add the authorized redirect URI:
+1. Set `STRIPE_SECRET_KEY` to a Stripe test-mode secret.
+2. Start the app and forward signed test events with the Stripe CLI:
 
-```text
-http://localhost:3000/api/auth/callback/google
-```
+   ```bash
+   stripe listen --forward-to localhost:3000/api/stripe/webhook
+   ```
 
-For production add `https://<your-domain>/api/auth/callback/google` and set `NEXTAUTH_URL` / `NEXT_PUBLIC_SITE_URL` accordingly.
+3. Put the CLI `whsec_...` value in `STRIPE_WEBHOOK_SECRET` and restart the app.
+4. Create a booking and pay with a Stripe test card from Stripe’s [testing guide](https://docs.stripe.com/testing).
 
-### 6. Set up Gmail SMTP
+The browser return page never marks payment as complete. Only a signature-verified webhook changes payment state. Prices are stored as whole Bangladeshi taka and converted to paisa for Stripe. This is a sandbox integration: Bangladesh is not listed as a supported Stripe account country, so a live launch requires an eligible merchant account and a reviewed payment/refund policy. See [Stripe country availability](https://stripe.com/global).
 
-Enable 2-Step Verification on the Google account and create an App Password; use that as `EMAIL_PASS`.
+### Grant an admin role
 
-### Run the app
+Create the account first, then run this trusted operator command with the configured MongoDB environment:
 
 ```bash
-npm run dev        # development server at http://localhost:3000
-npm run lint       # ESLint
-npm test           # Vitest unit tests
-npm run build      # production build (no database needed at build time)
-npm start          # start production server
+npm run admin:grant -- operator@example.com
 ```
 
-Database-backed pages (`/` and `/services`) are rendered dynamically; `build` does not connect to MongoDB. Runtime database/email errors are handled with fallbacks and logged server-side.
+The command updates the existing account’s DB role. Admin access is checked against MongoDB in server pages and actions. A refreshed session should pick up role changes.
 
-## Security & Architecture Notes
+### Add services
 
-- **Server actions authorize every request** in `src/actions/server/order.js` and `src/actions/server/auth.js`. Identity comes from the NextAuth JWT (`src/lib/session.js`); clients never supply `email`, `name`, or `price`.
-- **Booking snapshots** store `userId`, session email/name, `serviceId`, server-fetched `service_name`, `duration`, server-computed `price`, location fields, `status`, and `createdAt`.
-- **Auth helpers** live in `src/lib/auth.js` (not a `"use server"` module); password hashes are never returned to clients. Credentials/Google accounts without a password hash fail credentials login cleanly.
-- **Rate limiting** (`src/lib/rateLimit.js`) is an in-memory fixed-window limiter intended for local/single-instance use. For serverless/multi-instance production, swap its storage for a shared store such as Upstash Redis while keeping the interface.
-- **Validation** uses Zod schemas in `src/lib/validation.js`; pricing/ownership helpers are in `src/lib/booking.js`; location validation reads `public/data/locations.json` (`src/lib/locations.js`).
-- **Serialization**: server actions return plain objects with `_id`, `serviceId`, and dates normalized to strings (`src/lib/serializers.js`).
-- **Order statuses**: current implementation uses `pending` and `cancelled`. There is no admin workflow for `confirmed`/`completed` yet.
+Services can be added in `/admin/services` after an admin role is granted. They can also be inserted directly in MongoDB with this shape:
 
-## Tech Stack
+```js
+db.services.insertOne({
+  service_name: "Baby Care",
+  category: "Child Care",
+  description: "Professional babysitting support at home.",
+  pricePerHour: 250,
+  image: "https://example.com/baby-care.jpg",
+  active: true
+});
+```
 
-- **Framework**: Next.js 16.1 (App Router), React 19.2
-- **Styling/UI**: Tailwind CSS v4 + DaisyUI 5, Radix Accordion, Lucide/React Icons
-- **Animation**: GSAP, Motion, OGL particles (with reduced-motion/WebGL fallbacks)
-- **Database**: MongoDB driver 7
-- **Auth**: NextAuth 4 (JWT) + bcryptjs
-- **Email**: Nodemailer
-- **Validation/Tests**: Zod, Vitest, ESLint 9
+## Booking workflow
 
-## Author
+1. A customer chooses a service, location, start time, and duration. The server validates coverage, pricing, and current verified caregiver availability.
+2. Care.IO creates an unpaid booking and a Stripe Checkout Session with an idempotency key.
+3. A verified Stripe webhook updates payment state. A paid booking becomes `requested` for operations assignment; failed and expired payments do not enter assignment.
+4. Admin selects a verified provider who covers the service, area, and time. Assignment uses a database reservation guard to prevent overlapping allocations.
+5. The provider accepts, declines, starts, or completes the work. A decline releases the provider reservation and returns the booking to the assignment queue.
+6. Customers may review a completed booking once or report a paid booking issue. Operations records a resolution note. Refunds are not automated.
 
-- **A. K. M Samioul Islam** - [Samioul51](https://github.com/Samioul51)
+Booking and payment status are separate. Typical booking states are `pending_payment`, `requested`, `accepted`, `in_progress`, `completed`, `disputed`, and `cancelled`; an unavailable provider can return a booking to `requested`. Payment states include `unpaid`, `processing`, `paid`, `failed`, and `expired`.
+
+## Development
+
+```bash
+npm run dev
+npm run lint
+npm test
+npm run build
+npm start
+```
+
+`npm run build` uses webpack. Services and the landing page render dynamically and catch runtime database failures; a MongoDB connection is not required at build time.
+
+## Architecture and operational limits
+
+- Server actions derive identity from the NextAuth session and validate input with Zod. `requireRole()` reads the current DB role before granting privileged access.
+- `src/lib/` contains database, auth, booking, scheduling, payment, and storage helpers. Collections are listed in `src/lib/dbConnect.js`.
+- Provider documents and payment credentials are server-only. Provider files are private and accessed with signed URLs.
+- Rate limiting currently uses in-memory storage. Replace it with a shared store before running multiple server instances.
+- Notifications are persisted in MongoDB and shown in the app, but delivery does not yet use a durable worker queue or retry service.
+- Stripe refunds, production payment configuration, customer-provider messaging, automated schedule changes, provider multi-region coverage editing, support SLAs, backups/restore drills, monitoring, and production runbooks remain follow-up work.
+- Add browser-level workflows and authorization/concurrency tests before a production regional launch. CI currently runs the repository’s lint, unit tests, and build checks.
+
+See [`docs/marketplace_scale_plan.md`](docs/marketplace_scale_plan.md) for the phased regional marketplace plan and remaining production-hardening work.

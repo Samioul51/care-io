@@ -1,6 +1,7 @@
 import { getSingleService } from '@/actions/server/service';
 import BookingForm from '@/Components/BookingForm/BookingForm';
-import TextType from '@/Components/TextType';
+import PageHeading from '@/Components/ui/PageHeading';
+import { getCustomerProfile } from '@/actions/server/marketplace';
 import { notFound } from 'next/navigation';
 import React from 'react';
 
@@ -12,23 +13,8 @@ const Booking = async ({ params }) => {
         notFound();
     }
 
-    return (
-        <div className='w-full py-[50px] max-w-[1440px] mb-[100px] mx-auto'>
-            <div className='text-black text-3xl lg:text-[40px] font-bold text-center mb-10'>
-                <TextType
-                    as="h1"
-                    text={"Confirm Booking"}
-                    typingSpeed={100}
-                    pauseDuration={1500}
-                    showCursor={false}
-                    startOnVisible={true}
-                    deletingSpeed={0}
-                    loop={false}
-                />
-            </div>
-            <BookingForm service={service}></BookingForm>
-        </div>
-    );
+    const profile = await getCustomerProfile();
+    return <div className="care-container py-10 sm:py-14"><PageHeading eyebrow="Secure checkout" title="Plan your care." description="Choose the time and location that work for your family. We check caregiver availability before opening Stripe Checkout." /><BookingForm service={service} savedAddresses={profile?.savedAddresses || []} /></div>;
 };
 
 export default Booking;

@@ -1,51 +1,41 @@
-"use client"
+import Image from "next/image";
+import aboutImage from "../../../../public/images/about.jpg";
 
-import React from 'react';
-import Image from 'next/image';
-import about from '../../../../public/images/about.jpg'
-import SplitText from '@/Components/SplitText';
-import TextType from '@/Components/TextType';
-
-const About = () => {
-    return (
-        <div className='w-full max-w-[1440px] mb-[100px] mx-auto'>
-            <div className='text-black text-3xl lg:text-[40px] font-bold text-center mb-10'>
-                <TextType
-                    as="h2"
-                    text={"About Us"}
-                    typingSpeed={100}
-                    pauseDuration={1500}
-                    showCursor={false}
-                    startOnVisible={true}
-                    deletingSpeed={0}
-                    loop={false}
-                />
-            </div>
-            <div className='w-full max-w-[1440px] flex flex-col items-center lg:flex-row lg:justify-between lg:gap-0 gap-10 px-10 bg-[#2563eb] py-10'>
-                <div className='w-full flex justify-center max-w-full lg:max-w-1/2'>
-                    <Image alt="About" src={about} className='w-full max-w-[500px] h-auto rounded-2xl'></Image>
-                </div>
-                <div className='text-white text-sm lg:text-base w-full lg:max-w-1/2 font-medium text-justify'>
-                    <SplitText
-                        text="CARE.IO is a trusted online platform dedicated to providing reliable care services for children, elderly, and family members. Our mission is to make caregiving simple, secure, and accessible for everyone.
-                        We connect users with verified and experienced caretakers for various needs such as babysitting, elderly care, and special care at home. With just a few clicks, users can book professional care services tailored to their schedule and location.
-                        At CARE.IO, we prioritize safety, trust, and convenience, ensuring that families can rely on our platform to find the care they deserve."
-                        className="text-base lg:text-lg font-medium text-center"
-                        delay={10}
-                        duration={0.6}
-                        ease="power3.out"
-                        splitType="chars"
-                        from={{ opacity: 0, y: 40 }}
-                        to={{ opacity: 1, y: 0 }}
-                        threshold={0.1}
-                        rootMargin="-100px"
-                        textAlign="justify"
-                    />
-                </div>
-
-            </div>
+export default function About() {
+  return (
+    <section className="care-section care-container">
+      <div className="grid items-center gap-12 lg:grid-cols-[.95fr_1.05fr] lg:gap-20">
+        <div className="relative">
+          <div className="absolute -bottom-5 -left-5 h-28 w-28 rounded-[2rem] bg-[#e8f0e7]" aria-hidden="true" />
+          <Image src={aboutImage} alt="Caregiver supporting a family at home" className="relative h-[340px] w-full rounded-[2rem] object-cover sm:h-[440px]" />
+          <div className="absolute -right-3 top-8 rounded-2xl bg-white px-4 py-3 shadow-lg sm:-right-6 sm:px-6 sm:py-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Care.IO approach</p>
+            <p className="mt-1 text-sm font-semibold text-slate-900">Clear choices. Thoughtful care.</p>
+          </div>
         </div>
-    );
-};
-
-export default About;
+        <div>
+          <p className="care-kicker">About Care.IO</p>
+          <h2 className="mt-4 max-w-xl text-3xl font-semibold leading-tight tracking-tight text-[#142b3d] sm:text-4xl">
+            Finding care should feel like a step forward, not another worry.
+          </h2>
+          <p className="care-copy mt-5">
+            Care.IO brings family care services together in one place. Browse the support available in your area, understand the hourly price, and make a booking with your schedule and location in view.
+          </p>
+          <p className="care-copy mt-4">
+            We are building the tools families and caregivers need to make care easier to discover, arrange, and manage.
+          </p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-2xl bg-[#f7f2e8] p-5">
+              <p className="text-sm font-semibold text-[#142b3d]">For families</p>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Explore care types and make a booking with the details upfront.</p>
+            </div>
+            <div className="rounded-2xl bg-[#e8f0e7] p-5">
+              <p className="text-sm font-semibold text-[#142b3d]">For caregivers</p>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Share your skills and availability with families seeking support.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

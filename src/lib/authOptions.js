@@ -1,5 +1,6 @@
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
+import { ObjectId } from "mongodb";
 import { collections, dbConnect } from "./dbConnect";
 import { authenticateUser } from "@/lib/auth";
 import { normalizeEmail } from "@/lib/validation";
@@ -123,7 +124,7 @@ export const authOptions = {
       return true;
     },
 
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger }) {
       if (user) {
         if (account?.provider === "google") {
           const email = normalizeEmail(user.email);
@@ -145,13 +146,37 @@ export const authOptions = {
         }
       }
 
+      if (trigger === "update" && token.id && ObjectId.isValid(String(token.id))) {
+        const collection = await dbConnect(collections.USERS);
+        const dbUser = await collection.findOne(
+          { _id: new ObjectId(String(token.id)) },
+          { projection: { name: 1, role: 1, email: 1 } }
+        );
+        if (dbUser) {
+          token.name = dbUser.name || token.name;
+          token.role = dbUser.role || "user";
+          token.email = normalizeEmail(dbUser.email || token.email);
+        }
+      }
       return token;
     },
 
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id || token.sub;
-        session.user.role = token.role || "user";
+        let role = token.role || "user";
+        if (token.id && ObjectId.isValid(String(token.id))) {
+          const accounts = await dbConnect(collections.USERS);
+          const account = await accounts.findOne(
+            { _id: new ObjectId(String(token.id)) },
+            { projection: { role: 1, name: 1 } }
+          );
+          if (account) {
+            role = account.role || "user";
+            session.user.name = account.name || session.user.name;
+          }
+        }
+        session.user.role = role;
         session.user.email = token.email;
       }
       return session;

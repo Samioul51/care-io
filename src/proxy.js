@@ -1,7 +1,7 @@
 import { getToken } from "next-auth/jwt";
 import { NextResponse } from "next/server";
 
-const privateRoute=["/my_bookings","/booking"];
+const privateRoute=["/my_bookings","/booking","/account","/provider","/admin"];
 const authRoute=["/login","/signup"];
 
 export async function proxy(req){
@@ -23,5 +23,5 @@ export async function proxy(req){
 
 
 export const config={
-    matcher:["/my_bookings/:path*","/booking/:path*","/login","/signup"],
+    matcher:["/my_bookings/:path*","/booking/:path*","/account/:path*","/provider/:path*","/admin/:path*","/login","/signup"],
 }
